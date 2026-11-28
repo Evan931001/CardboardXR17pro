@@ -124,6 +124,7 @@ jobs:
           targetPlatform: iOS
           buildMethod: ProjectBootstrap.StereoBuilder.BuildIos
           allowDirtyBuild: true
+          dockerShmSize: 1025m
 
       - name: Validate Unity export
         shell: bash

@@ -34,4 +34,3 @@ cp -R "${apps[0]}" Payload/
 }
 
 echo "Created unsigned IPA: $output"
-

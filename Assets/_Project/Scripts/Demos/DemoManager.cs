@@ -110,6 +110,7 @@ namespace CardboardXR.Demos
         IEnumerator Switch(DemoCatalog.Entry next)
         {
             m_Busy = true;
+            TransitionNotice.Show(next != null ? next.Title : "Lobby");
             var started = Time.realtimeSinceStartup;
             // The first scene comes up out of black; any later one fades the last out first.
             if (m_Fade != null)
@@ -148,6 +149,7 @@ namespace CardboardXR.Demos
                 m_Busy = false;
                 if (m_Fade != null)
                     m_Fade.Alpha = 0f;
+                TransitionNotice.Hide();
                 yield break;
             }
             yield return loading;
@@ -159,14 +161,13 @@ namespace CardboardXR.Demos
             m_Current = next;
             foreach (var demo in Demos(scene))
                 demo.OnDemoEnter(m_Core);
-            // Recreate the stereo render targets after the old scene's unused assets were released.
-            // iOS can otherwise present black eye textures until the user toggles Phone view.
-            m_Core.Rig.RefreshDisplay();
             Debug.Log($"[Demos] {(next != null ? next.Title : "Lobby")} loaded in {Time.realtimeSinceStartup - started:F1} s");
             m_Busy = false;
             Loaded?.Invoke(next);
             if (m_Fade != null)
                 m_Fading = StartCoroutine(FadeIn());
+            else
+                TransitionNotice.Hide();
         }
 
         // A couple of frames late, so the scene and any mode change it made have drawn.
@@ -175,6 +176,7 @@ namespace CardboardXR.Demos
             yield return null;
             yield return null;
             yield return m_Fade.FadeTo(0f, k_FadeInSeconds);
+            TransitionNotice.Hide();
             m_Fading = null;
         }
 

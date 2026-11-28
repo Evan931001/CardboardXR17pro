@@ -159,9 +159,6 @@ namespace CardboardXR.Demos
             m_Current = next;
             foreach (var demo in Demos(scene))
                 demo.OnDemoEnter(m_Core);
-            // Recreate the stereo render targets after the old scene's unused assets were released.
-            // iOS can otherwise present black eye textures until the user toggles Phone view.
-            m_Core.Rig.RefreshDisplay();
             Debug.Log($"[Demos] {(next != null ? next.Title : "Lobby")} loaded in {Time.realtimeSinceStartup - started:F1} s");
             m_Busy = false;
             Loaded?.Invoke(next);

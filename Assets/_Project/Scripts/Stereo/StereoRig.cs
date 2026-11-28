@@ -138,16 +138,6 @@ namespace CardboardXR.Stereo
                 Rebuild();
         }
 
-        // Recreates the cameras, render textures and compositor without changing the selected view.
-        // Scene switches release unused assets; on iOS that can leave the stereo compositor sampling
-        // invalid eye textures. Switching to mono and back happened to repair it because both switches
-        // rebuild the rig, so do the same deliberately once the new scene is ready.
-        public void RefreshDisplay()
-        {
-            if (isActiveAndEnabled)
-                Rebuild();
-        }
-
         void Rebuild()
         {
             Teardown();

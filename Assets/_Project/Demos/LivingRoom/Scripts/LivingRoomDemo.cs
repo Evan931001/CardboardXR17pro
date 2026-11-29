@@ -1,6 +1,7 @@
 using System;
 using System.Collections.Generic;
 using CardboardXR.Demos.Video;
+using CardboardXR.Hands;
 using CardboardXR.UI;
 using TMPro;
 using UnityEngine;
@@ -12,6 +13,8 @@ namespace CardboardXR.Demos.LivingRoom
     public class LivingRoomDemo : Demo
     {
         const float k_PanelDistance = 1.4f;
+        const float k_HandPanelDistance = 0.55f;
+        const float k_HandPanelSmoothTime = 0.08f;
         const int k_Entries = 4;
 
         [SerializeField] MediaScreen m_Screen;
@@ -27,6 +30,7 @@ namespace CardboardXR.Demos.LivingRoom
         M3Button m_Play;
         readonly List<M3Button> m_Items = new();
         bool m_Shown;
+        Vector3 m_PanelVelocity;
 
         public override void OnDemoEnter(CoreServices core)
         {
@@ -65,6 +69,8 @@ namespace CardboardXR.Demos.LivingRoom
                 m_Play.Icon = m_Player != null && m_Player.isPlaying ? "pause" : "play_arrow";
             if (m_Player != null && m_Player.isPrepared && m_Status != null)
                 m_Status.text = $"{Clock(m_Player.time)} / {Clock(m_Player.length)}";
+            if (m_Shown)
+                PlaceOnHand(false);
         }
 
         void LateUpdate()
@@ -174,7 +180,8 @@ namespace CardboardXR.Demos.LivingRoom
         void ShowPanel()
         {
             m_Shown = true;
-            WorldUi.PlaceInFront(m_Panel, m_Core.Head, k_PanelDistance, -12f);
+            if (!PlaceOnHand(true))
+                WorldUi.PlaceInFront(m_Panel, m_Core.Head, k_PanelDistance, -12f);
             M3Fade.Show(m_Panel.gameObject);
         }
 
@@ -186,7 +193,7 @@ namespace CardboardXR.Demos.LivingRoom
 
         void BuildPanel()
         {
-            m_Panel = WorldUi.Panel("Living Room Media", transform, new Vector2(620f, 500f), k_PanelDistance);
+            m_Panel = WorldUi.Panel("Living Room Media", transform, new Vector2(620f, 500f), k_HandPanelDistance);
             m_Title = M3.Text("Title", m_Panel, "Living Room TV", M3Theme.Type.TitleLarge,
                 new Vector2(-40f, 210f), new Vector2(460f, 32f), alignment: TextAlignmentOptions.Left);
             M3.IconButton("Refresh", m_Panel, "refresh", M3Button.Variant.Text, new Vector2(264f, 210f), Refresh);
@@ -204,6 +211,27 @@ namespace CardboardXR.Demos.LivingRoom
             M3.IconButton("Back", m_Panel, "replay_10", M3Button.Variant.Tonal, new Vector2(-100f, -218f), () => Skip(-10));
             m_Play = M3.IconButton("Play", m_Panel, "play_arrow", M3Button.Variant.Filled, new Vector2(0f, -218f), TogglePlay, 72f);
             M3.IconButton("Forward", m_Panel, "forward_10", M3Button.Variant.Tonal, new Vector2(100f, -218f), () => Skip(10));
+        }
+
+        bool PlaceOnHand(bool immediate)
+        {
+            var tracker = m_Core?.HandTracker;
+            if (tracker == null || !tracker.isActiveAndEnabled || !tracker.IsTracking)
+                return false;
+            var palm = Vector3.zero;
+            foreach (var id in HandGeometry.Palm)
+                palm += tracker.Joints[id];
+            palm /= HandGeometry.Palm.Length;
+            var eyes = m_Core.Head.position;
+            var toEyes = (eyes - palm).normalized;
+            var target = palm + Vector3.up * 0.18f + toEyes * 0.08f;
+            var position = immediate ? target : Vector3.SmoothDamp(m_Panel.position, target, ref m_PanelVelocity,
+                k_HandPanelSmoothTime, 4f, Time.unscaledDeltaTime);
+            var rotation = Quaternion.LookRotation(position - eyes, Vector3.up);
+            m_Panel.SetPositionAndRotation(position, immediate
+                ? rotation
+                : Quaternion.Slerp(m_Panel.rotation, rotation, 1f - Mathf.Exp(-Time.unscaledDeltaTime / k_HandPanelSmoothTime)));
+            return true;
         }
 
         void ReleaseTexture()

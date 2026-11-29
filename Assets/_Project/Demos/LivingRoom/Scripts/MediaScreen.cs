@@ -71,6 +71,11 @@ namespace CardboardXR.Demos.LivingRoom
         public void Show(Texture texture)
         {
             m_Material.mainTexture = texture;
+            // The television quad faces the viewer by rotating 180 degrees around Y, which reverses
+            // its local horizontal UV direction. Mirror the source once so text and video read
+            // normally on the physical left and right sides of the television.
+            m_Material.mainTextureScale = texture == null ? Vector2.one : new Vector2(-1f, 1f);
+            m_Material.mainTextureOffset = texture == null ? Vector2.zero : new Vector2(1f, 0f);
             m_Material.color = texture == null ? new Color(0.015f, 0.02f, 0.03f) : Color.white;
         }
 

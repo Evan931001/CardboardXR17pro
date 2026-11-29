@@ -23,6 +23,51 @@ namespace CardboardXR.Demos.LivingRoom
 
         void OnClicked() => Clicked?.Invoke();
 
+        public bool TryGetNormalizedScreenRect(Camera camera, out Rect rect)
+        {
+            rect = default;
+            if (camera == null || m_Renderer == null || !m_Renderer.isVisible)
+                return false;
+
+            var bounds = m_Renderer.bounds;
+            var min = new Vector2(float.PositiveInfinity, float.PositiveInfinity);
+            var max = new Vector2(float.NegativeInfinity, float.NegativeInfinity);
+            for (var x = -1; x <= 1; x += 2)
+            for (var y = -1; y <= 1; y += 2)
+            for (var z = -1; z <= 1; z += 2)
+            {
+                var point = bounds.center + Vector3.Scale(bounds.extents, new Vector3(x, y, z));
+                var screen = camera.WorldToScreenPoint(point);
+                if (screen.z <= camera.nearClipPlane)
+                    return false;
+                min = Vector2.Min(min, screen);
+                max = Vector2.Max(max, screen);
+            }
+
+            min.x = Mathf.Clamp(min.x, 0f, Screen.width);
+            min.y = Mathf.Clamp(min.y, 0f, Screen.height);
+            max.x = Mathf.Clamp(max.x, 0f, Screen.width);
+            max.y = Mathf.Clamp(max.y, 0f, Screen.height);
+            if (max.x - min.x < 80f || max.y - min.y < 45f)
+                return false;
+
+            // YouTube requires an embedded player viewport of at least 200x200 CSS pixels. Keep a
+            // 16:9 player centered on the television when the projected TV is smaller than that.
+            var center = (min + max) * 0.5f;
+            var size = Vector2.Max(max - min, new Vector2(356f, 200f));
+            size = Vector2.Min(size, new Vector2(Screen.width, Screen.height));
+            min = center - size * 0.5f;
+            max = center + size * 0.5f;
+            if (min.x < 0f) { max.x -= min.x; min.x = 0f; }
+            if (min.y < 0f) { max.y -= min.y; min.y = 0f; }
+            if (max.x > Screen.width) { min.x -= max.x - Screen.width; max.x = Screen.width; }
+            if (max.y > Screen.height) { min.y -= max.y - Screen.height; max.y = Screen.height; }
+
+            rect = Rect.MinMaxRect(min.x / Screen.width, min.y / Screen.height,
+                max.x / Screen.width, max.y / Screen.height);
+            return true;
+        }
+
         public void Show(Texture texture)
         {
             m_Material.mainTexture = texture;

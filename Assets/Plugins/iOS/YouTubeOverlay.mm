@@ -10,6 +10,26 @@ extern UIViewController *UnityGetGLViewController(void);
 
 static WKWebView *s_Player = nil;
 static UIButton *s_Close = nil;
+static CGRect s_NormalizedRect = {{0.18, 0.18}, {0.64, 0.64}};
+
+static void ApplyPlayerFrame(void)
+{
+    if (s_Player == nil) return;
+    UIViewController *controller = UnityGetGLViewController();
+    UIView *view = controller.view;
+    CGRect bounds = view.bounds;
+    // Unity reports bottom-left normalized coordinates; UIKit uses top-left points.
+    CGFloat x = s_NormalizedRect.origin.x * bounds.size.width;
+    CGFloat width = s_NormalizedRect.size.width * bounds.size.width;
+    CGFloat height = s_NormalizedRect.size.height * bounds.size.height;
+    CGFloat y = (1.0 - s_NormalizedRect.origin.y - s_NormalizedRect.size.height) * bounds.size.height;
+    s_Player.frame = CGRectMake(x, y, width, height);
+
+    CGFloat buttonSize = 42.0;
+    s_Close.frame = CGRectMake(CGRectGetMaxX(s_Player.frame) - buttonSize * 0.72,
+                               MAX(4.0, CGRectGetMinY(s_Player.frame) - buttonSize * 0.28),
+                               buttonSize, buttonSize);
+}
 
 @implementation CardboardXRYouTubeBridge
 + (void)closePlayer
@@ -37,16 +57,15 @@ extern "C" void CardboardXR_OpenYouTube(const char *url)
         WKWebViewConfiguration *configuration = [[WKWebViewConfiguration alloc] init];
         configuration.allowsInlineMediaPlayback = YES;
         configuration.mediaTypesRequiringUserActionForPlayback = WKAudiovisualMediaTypeNone;
-        s_Player = [[WKWebView alloc] initWithFrame:controller.view.bounds configuration:configuration];
-        s_Player.autoresizingMask = UIViewAutoresizingFlexibleWidth | UIViewAutoresizingFlexibleHeight;
+        s_Player = [[WKWebView alloc] initWithFrame:CGRectZero configuration:configuration];
+        s_Player.autoresizingMask = UIViewAutoresizingNone;
         s_Player.backgroundColor = UIColor.blackColor;
         s_Player.opaque = YES;
         [controller.view addSubview:s_Player];
         [s_Player loadRequest:[NSURLRequest requestWithURL:[NSURL URLWithString:address]]];
 
         s_Close = [UIButton buttonWithType:UIButtonTypeSystem];
-        s_Close.frame = CGRectMake(controller.view.bounds.size.width - 64.0, 44.0, 48.0, 48.0);
-        s_Close.autoresizingMask = UIViewAutoresizingFlexibleLeftMargin | UIViewAutoresizingFlexibleBottomMargin;
+        s_Close.autoresizingMask = UIViewAutoresizingNone;
         s_Close.backgroundColor = [UIColor colorWithWhite:0.05 alpha:0.85];
         s_Close.layer.cornerRadius = 24.0;
         [s_Close setTitle:@"×" forState:UIControlStateNormal];
@@ -54,6 +73,18 @@ extern "C" void CardboardXR_OpenYouTube(const char *url)
         s_Close.titleLabel.font = [UIFont systemFontOfSize:34.0 weight:UIFontWeightRegular];
         [s_Close addTarget:CardboardXRYouTubeBridge.class action:@selector(closeTapped) forControlEvents:UIControlEventTouchUpInside];
         [controller.view addSubview:s_Close];
+        ApplyPlayerFrame();
+    });
+}
+
+extern "C" void CardboardXR_SetYouTubeRect(float x, float y, float width, float height, bool visible)
+{
+    dispatch_async(dispatch_get_main_queue(), ^{
+        if (s_Player == nil) return;
+        s_NormalizedRect = CGRectMake(x, y, width, height);
+        s_Player.hidden = !visible;
+        s_Close.hidden = !visible;
+        if (visible) ApplyPlayerFrame();
     });
 }
 

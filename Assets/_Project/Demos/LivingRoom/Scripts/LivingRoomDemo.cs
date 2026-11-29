@@ -67,6 +67,17 @@ namespace CardboardXR.Demos.LivingRoom
                 m_Status.text = $"{Clock(m_Player.time)} / {Clock(m_Player.length)}";
         }
 
+        void LateUpdate()
+        {
+            if (!YouTubeOverlay.IsOpen || m_Core == null)
+                return;
+            var camera = m_Core.Rig.PresentationCamera;
+            if (m_Core.Rig.IsMono && m_Screen.TryGetNormalizedScreenRect(camera, out var rect))
+                YouTubeOverlay.SetRect(rect, true);
+            else
+                YouTubeOverlay.SetRect(default, false);
+        }
+
         void Refresh()
         {
             m_Library = VideoLibrary.Find(Array.Empty<string>(), out _);

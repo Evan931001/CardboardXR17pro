@@ -163,13 +163,17 @@ namespace CardboardXR.Stereo
                     s_Writer?.Flush();
                     log = !string.IsNullOrEmpty(s_Path) && File.Exists(s_Path) ? File.ReadAllText(s_Path) : "(session log unavailable)";
                 }
+                var room = UnityEngine.Object.FindAnyObjectByType<RoomBoundary>();
+                var roomState = room == null ? "unavailable"
+                    : $"scanning={room.IsScanning}, handsPaused={room.PausesHands}, surfaces={room.SurfaceCount}";
                 return $"CardboardXR diagnostics\n" +
                        $"App {Application.version}\n" +
                        $"Device {SystemInfo.deviceModel}\n" +
                        $"OS {SystemInfo.operatingSystem}\n" +
                        $"Graphics {SystemInfo.graphicsDeviceName}\n" +
                        $"Screen {Screen.width}x{Screen.height} @ {Screen.dpi:F1} dpi\n" +
-                       $"Target {Application.targetFrameRate} fps\n\n{log}";
+                       $"Target {Application.targetFrameRate} fps\n" +
+                       $"Room {roomState}\n\n{log}";
             }
             catch (Exception e)
             {

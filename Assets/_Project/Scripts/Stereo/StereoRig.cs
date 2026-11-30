@@ -63,6 +63,10 @@ namespace CardboardXR.Stereo
         // Whether the scene is drawn once to the whole screen, instead of once per eye through the
         // viewer's lenses.
         public bool IsMono => m_Mono;
+        // The camera that renders directly to the phone screen. Stereo uses two off-screen eye
+        // textures, so a native UIKit overlay cannot follow either eye without breaking binocular
+        // alignment.
+        public Camera PresentationCamera => m_Mono ? m_EyeCameras[0] : null;
         public PerformanceProfile Performance => m_Performance;
         public string PerformanceLabel => m_Performance switch
         {

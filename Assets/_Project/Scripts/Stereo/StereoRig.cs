@@ -68,6 +68,19 @@ namespace CardboardXR.Stereo
         // alignment.
         public Camera PresentationCamera => m_Mono ? m_EyeCameras[0] : null;
         public PerformanceProfile Performance => m_Performance;
+        // Most demos fit inside the default kilometre. Large simulated worlds can temporarily extend
+        // it, then restore the previous value when they leave.
+        public float FarClip
+        {
+            get => m_FarClip;
+            set
+            {
+                m_FarClip = Mathf.Max(value, m_NearClip + 1f);
+                foreach (var eye in m_EyeCameras)
+                    if (eye != null)
+                        eye.farClipPlane = m_FarClip;
+            }
+        }
         public string PerformanceLabel => m_Performance switch
         {
             PerformanceProfile.BatterySaver => "Battery saver",

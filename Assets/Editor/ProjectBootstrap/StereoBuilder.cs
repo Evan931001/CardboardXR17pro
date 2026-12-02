@@ -69,7 +69,10 @@ namespace ProjectBootstrap
         // Invoke with: -buildTarget iOS -executeMethod ProjectBootstrap.StereoBuilder.BuildIos
         public static void BuildIos()
         {
-            BuildAndExit(BuildScenes(), XcodeProject, BuildTarget.iOS);
+            // ARKit asset catalogs have long generated names. On Windows, callers can
+            // provide a short output path (including a subst drive) without moving the project.
+            var output = System.Environment.GetEnvironmentVariable("CARDBOARDXR_IOS_OUTPUT");
+            BuildAndExit(BuildScenes(), string.IsNullOrWhiteSpace(output) ? XcodeProject : output.Trim(), BuildTarget.iOS);
         }
 
         // A release build unless CARDBOARDXR_DEVELOPMENT=1: a development build is debuggable on
@@ -110,7 +113,9 @@ namespace ProjectBootstrap
             var summary = report.summary;
             Debug.Log($"[Build] {(development ? "Development build" : "Build")} {summary.result}: {outputPath} " +
                       $"({summary.totalSize / 1e6:F1} MB, {summary.totalTime}, {summary.totalErrors} errors)");
-            EditorApplication.Exit(summary.result == BuildResult.Succeeded ? 0 : 1);
+            // Unity may report Succeeded even after a postprocessor throws. Do not ship
+            // an incomplete Xcode project just because the player compilation succeeded.
+            EditorApplication.Exit(summary.result == BuildResult.Succeeded && summary.totalErrors == 0 ? 0 : 1);
         }
 
         // For published builds (Tools/release_android.sh). CARDBOARDXR_VERSION (1.2.3) sets the version

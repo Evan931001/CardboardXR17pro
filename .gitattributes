@@ -1,1 +1,4 @@
 *.sh text eol=lf
+
+# Preserve the supplied simulator byte-for-byte for reference checks.
+Reference/Flight/original.html -text

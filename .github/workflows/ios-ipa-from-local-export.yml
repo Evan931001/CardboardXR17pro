@@ -4,7 +4,7 @@ on:
   workflow_dispatch:
     inputs:
       release_tag:
-        description: Draft release tag containing xcode-project.zip
+        description: Published release or prerelease tag containing xcode-project.zip
         required: true
         type: string
       asset_name:

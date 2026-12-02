@@ -62,7 +62,10 @@ GitHub release. Manual runs only create a workflow artifact.
 The `iOS IPA from local Unity export` workflow consumes an archive whose root is
 `iOS/Unity-iPhone.xcodeproj/project.pbxproj`. Export with the licensed local Unity
 editor using `ProjectBootstrap.StereoBuilder.BuildIos`, then upload that archive
-as `xcode-project.zip` to the draft release selected by `release_tag`.
+as `xcode-project.zip` to the published release or prerelease selected by
+`release_tag`. The workflow's read-only token cannot download draft release
+assets; publish a prerelease and keep it off the latest-release designation for
+test exports. No additional write permission is needed by the build job.
 
 ARKit generates long reference-image catalog paths, including package test
 libraries. Deep Windows workspace paths can cause `DirectoryNotFoundException`

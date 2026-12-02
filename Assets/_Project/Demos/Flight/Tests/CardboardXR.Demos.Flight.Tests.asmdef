@@ -2,7 +2,10 @@
     "name": "CardboardXR.Demos.Flight.Tests",
     "rootNamespace": "CardboardXR.Demos.Flight.Tests",
     "references": [
-        "CardboardXR.Demos.Flight"
+        "CardboardXR.Demos.Flight",
+        "CardboardXR.Demos",
+        "CardboardXR.Stereo",
+        "Unity.InputSystem"
     ],
     "optionalUnityReferences": [
         "TestAssemblies"

@@ -57,6 +57,22 @@ project setup.
 Pushing a tag such as `v0.1.0` runs the same build and attaches the unsigned IPA to that tag's
 GitHub release. Manual runs only create a workflow artifact.
 
+## Local Unity export on Windows
+
+The `iOS IPA from local Unity export` workflow consumes an archive whose root is
+`iOS/Unity-iPhone.xcodeproj/project.pbxproj`. Export with the licensed local Unity
+editor using `ProjectBootstrap.StereoBuilder.BuildIos`, then upload that archive
+as `xcode-project.zip` to the draft release selected by `release_tag`.
+
+ARKit generates long reference-image catalog paths, including package test
+libraries. Deep Windows workspace paths can cause `DirectoryNotFoundException`
+during postprocessing even when Unity reports `Build Succeeded`. The build entry
+point now also checks `summary.totalErrors` and returns failure for that case.
+Set `CARDBOARDXR_IOS_OUTPUT` to a short export directory if needed (a temporary
+`subst` drive pointing inside the workspace works). Keep the ZIP root named
+`iOS/` regardless of the local export directory name. Do not upload an export
+with postprocessing errors or remove ARKit catalogs just to hide the failure.
+
 ## Why the IPA is unsigned
 
 Every iPhone app must be signed with a certificate and provisioning profile valid for that device
